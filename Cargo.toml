@@ -1,0 +1,26 @@
+[package]
+workspace = "../.."
+name = "apkaudio-osc"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+apkaudio-contracts = { path = "../../contracts/rust" }
+tokio = { version = "1.36", features = ["full"] }
+rosc = "0.10.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+pyo3 = { version = "0.21.2", optional = true }
+
+[features]
+python = ["dep:pyo3"]
+
+[dev-dependencies]
+# `test-util` and nothing else. The bind supervisor and the receive pump sleep
+# on `broker_backoff`'s REAL curves -- 60 s on the configuration axis, and a run
+# of twenty paced receive failures is 82 s of them -- and
+# `#[tokio::test(start_paused = true)]` advances that clock the moment every
+# task is idle instead of in wall time. A test that proves a loop is paced must
+# not itself take a minute and a half. PLAN-1018.01.
+tokio = { version = "1.36", features = ["test-util"] }
