@@ -1,0 +1,37 @@
+# APK:plugin:OSC — the OSC bridge (UDP in, MQTT out), one container.
+#     COMPOSE_PROFILES=control docker compose -f 'APK:PODS/POD:APK/APK:plugin:OSC/Docker/docker-compose.yml' up -d --build
+# Normally started with the other plugins, by node role (see APK:plugins:Build):
+#     COMPOSE_PROFILES=instruments,control docker compose -f 'APK:PODS/POD:APK/APK:plugins:Build/Docker/docker-compose.yml' up -d
+# The image, the capability floor, the broker variables and the healthcheck are
+# the base service in APK:plugins:Build/Docker/plugin-base.yml; this file says
+# only what is THIS plugin's. No bind mounts, so no `bind:` sub-key to carry.
+
+# ONE PROJECT WITH THE REST (`apk-audio`), so the plugins clump with the node.
+name: apk-audio
+
+services:
+  osc:
+    extends:
+      file: "../../APK:plugins:Build/Docker/plugin-base.yml"
+      service: plugin-bridge
+    container_name: Plugin-OSC
+    command: ["apk-osc"]
+    profiles: [control]
+    environment:
+      # 0.0.0.0 INSIDE the bridge network, so the published port can reach the
+      # socket. The exposure is decided by the `ports:` line, not by this.
+      APK_OSC_BIND: 0.0.0.0
+      APK_OSC_PORT: ${APK_OSC_PORT:-9000}
+    # OFF 8000, which is the web portal's. Published on the host's LOOPBACK
+    # only — the `--osc-bind 127.0.0.1` default this container replaces. A
+    # console on the LAN needs APK_OSC_PUBLISH=0.0.0.0, deliberately.
+    ports:
+      - "${APK_OSC_PUBLISH:-127.0.0.1}:${APK_OSC_PORT:-9000}:${APK_OSC_PORT:-9000}/udp"
+
+volumes:
+  # LOGGER STORAGE — owned by DATABSE:volume:Log STORAGE, which is up first.
+  apk-audio-logs:
+    name: apk-audio-logs
+    external: true
+  mac-lookup-cache:
+    name: apk-audio-mac-lookup-cache
