@@ -4,7 +4,7 @@ The OSC bridge — OSC over UDP republished to `APK.audio/Protocol/GuiOsc/…`, 
 
 | | |
 |---|---|
-| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `APK:plugins:Build` |
+| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `APK:discovery` |
 | **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.protocol.OSC.git) — bin `apk-osc`; oaRustCore and the plugin image build it |
 | **Profile** | `control` |
 | **Talks to** | the broker; UDP `127.0.0.1:9000` on the host (`APK_OSC_PUBLISH`, `APK_OSC_PORT`) |
