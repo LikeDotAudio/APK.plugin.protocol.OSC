@@ -19,7 +19,5 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 
 ## Where the code bends a rule
 
-* The web UI's old OSC frame (`WEB.Frontend-Assets`, `Gui_Frames/5_Protocols/55_OSC/gui_OSC.json`) still
-  points at `APK.audio/Protocol/GuiOsc/{Host,Port,Enable,Log}`, which nothing in this crate reads or writes.
 * If the tokio runtime cannot be built, `run_osc_bridge` returns and the runner exits 70 — a restart,
   not a stated `unavailable`.
