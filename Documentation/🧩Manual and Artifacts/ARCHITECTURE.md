@@ -1,0 +1,39 @@
+# PLUGIN.OSC architecture
+
+Crate `apkaudio-osc` (`SRC/`, a member of the `DISCOVERY.Engine/SRC` workspace): an OSC-over-UDP
+receiver and the bridge binary `apk-osc` that republishes every message to the bus.
+
+← [Manual and Artifacts](INDEX.md) · [Repo README](../../README.md)
+
+## Use
+
+```sh
+cd PODS/POD.THICK/DISCOVERY.Engine/SRC
+cargo test -p apkaudio-osc                                   # 17 tests
+COMPOSE_PROFILES=control docker compose -f PODS/POD.THICK/PLUGINS/PLUGIN.OSC/Docker/docker-compose.yml up -d
+mosquitto_sub -t 'APK.audio/System/Protocols/osc/Message/#' -v
+# send /mixer/1/fader 0.75 to udp://127.0.0.1:9000 from any OSC client
+```
+
+## Files (`SRC/src/`)
+
+| File | Role |
+|---|---|
+| `bin/apk-osc.rs` | `apk_plugin_runner::serve` (token `osc`) → `run_osc_bridge`; `listen_address` |
+| `lib.rs` | `OscAgent` (`start`, `supervise`, `pump`), packet decode and bundle flattening, `convert_osc_args`, `message_topic`, `Report` / `say`, `bind_axis` |
+| `socket.rs` | optional pyo3 `OscServer` (feature `python`); not used by the container |
+| `self_test.rs` | module `osc` self test |
+
+## Flow
+
+1. `listen_address`: `APK_OSC_BIND` (default `127.0.0.1`; the container sets `0.0.0.0`) and
+   `APK_OSC_PORT` (default `[osc] port = 9000` from the compiled-in `config.ini`).
+2. `OscAgent::start` → `supervise` binds the UDP socket, retrying on two curves and reporting each
+   failure; `pump` decodes each datagram with `rosc`, flattens bundles in order, and sends one
+   `OscEvent { address, value }` per message down a channel.
+3. The bridge loop takes each event, builds `message_topic(address)` →
+   `APK.audio/System/Protocols/osc/Message/{level}/…`, and `republish`es the JSON value (retain clear),
+   logging only after a successful publish.
+
+The runner adds `APK.audio/System/Protocols/osc/config` (retained), `incoming/state` / `telemetry` /
+`api`, and the self test.

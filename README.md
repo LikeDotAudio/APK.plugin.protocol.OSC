@@ -1,6 +1,8 @@
 # APK:plugin:OSC
 
-The OSC bridge — OSC over UDP republished to `APK.audio/Protocol/GuiOsc/…`, one container.
+The OSC bridge — OSC over UDP republished to `APK.audio/System/Protocols/osc/Message/…`, one container.
+
+**Wiki:** [Documentation/README.md](Documentation/README.md) — principles, architecture, delivery.
 
 | | |
 |---|---|
@@ -19,12 +21,15 @@ The OSC bridge — OSC over UDP republished to `APK.audio/Protocol/GuiOsc/…`, 
 with `rosc`, flattens bundles, and republishes each message:
 
 ```
-OSC  /mixer/1/fader 0.75   →   MQTT  APK.audio/Protocol/GuiOsc/mixer/1/fader = 0.75
+OSC  /mixer/1/fader 0.75   →   MQTT  APK.audio/System/Protocols/osc/Message/mixer/1/fader = 0.75
 ```
 
 QoS 1, **retain clear** (`apk_plugin_runner::republish::republish`). The OSC
 address keeps its leading slash in `OscEvent::address` (`src/lib.rs`, the wire
-contract a test pins); the bridge strips exactly one slash to make the topic.
+contract a test pins); `message_topic` strips exactly one slash, passes each
+level through `sanitize_segment`, and builds the topic with
+`apkaudio_contracts::topics::protocols`. (Until LOOSE-osc-bin-osc it was the
+literal `APK.audio/Protocol/GuiOsc/…`.)
 The value is the argument as JSON. It subscribes to nothing.
 
 A bind that fails is **reported and retried**, never swallowed
@@ -54,7 +59,7 @@ blocking `OscServer` for a Python caller; nothing in the container uses it.
 
 ```sh
 # from PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test -p apkaudio-osc                     # 16 tests (2026-10-30)
+cargo test -p apkaudio-osc                     # 17 tests (2026-10-30)
 cargo check -p apkaudio-osc --features python  # compiles (2026-10-30)
 
 COMPOSE_PROFILES=control docker compose -f PODS/POD.THICK/PLUGINS/PLUGIN.OSC/Docker/docker-compose.yml up -d --build
@@ -82,9 +87,8 @@ does not take 60 s.
 - **Config declares only what is read** — no topic_listen/publish/ignore keys,
   and the unread `host` key says it is unread (`SRC/config.ini`).
 
-Against the doctrine: the topic is assembled with `format!` from a literal
-(`APK.audio/Protocol/GuiOsc/…`, singular `Protocol`, outside
-`System/Protocols/osc/`), not built through `apkaudio-contracts`.
+- **Topics are built, not typed.** Inbound messages land in the module's own
+  `System/Protocols/osc/Message/` tree through the contract (`message_topic`).
 
 ---
 
