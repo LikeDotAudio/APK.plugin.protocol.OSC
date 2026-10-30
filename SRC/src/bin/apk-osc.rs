@@ -26,6 +26,8 @@ use apk_plugin_runner::republish::{publisher, republish, PublishTally};
 const CONFIG_INI: &str = include_str!("../../config.ini");
 
 fn main() {
+    // This crate's own name and version into `incoming/api` (PLAN-3407.01).
+    apk_plugin_runner::stamp!();
     apk_plugin_runner::serve(
         apk_plugin_runner::Plugin {
             token: "osc",
