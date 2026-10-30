@@ -3,8 +3,8 @@
 //! OSC over UDP: decode a packet, flatten a bundle, hand each message on as an
 //! `OscEvent` whose `address` is the OSC address string exactly as it arrived.
 //!
-//! **That address is a wire contract, not a label.** The orchestrator's OSC
-//! bridge (`Core/orchestrator/src/services/bridges.rs`) builds an MQTT topic
+//! **That address is a wire contract, not a label.** The OSC bridge
+//! (`src/bin/apk-osc.rs`, once `orchestrator/src/services/bridges.rs`) builds an MQTT topic
 //! out of it, so anything this crate puts in `address` a subscriber has to
 //! match on. The tests at the foot of this file pin that string.
 //!
@@ -449,8 +449,8 @@ mod tests {
         // The address keeps its leading slash, which is what OSC puts on the wire.
         assert_eq!(events[0].address, "/mixer/1/fader");
 
-        // And this is what the orchestrator's OSC bridge builds out of it, in
-        // `Core/orchestrator/src/services/bridges.rs`. THIS ASSERTION USED TO
+        // And this is what the OSC bridge builds out of it, in
+        // `src/bin/apk-osc.rs` (once the orchestrator's `bridges.rs`). THIS ASSERTION USED TO
         // READ `GuiOsc//mixer/1/fader` -- the doubled slash is an empty MQTT
         // topic level, and it was pinned deliberately by PLAN-232.01 so that a
         // fix would arrive RED rather than silently. PLAN-1119.01 is that fix:
