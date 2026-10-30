@@ -19,5 +19,5 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 
 ## Where the code bends a rule
 
-* If the tokio runtime cannot be built, `run_osc_bridge` returns and the runner exits 70 — a restart,
-  not a stated `unavailable`.
+* None measured. (A tokio runtime that cannot be built is now restated as `Agent/state = unavailable`
+  every 30 s and retried by `run_osc_bridge`, not returned into a runner exit 70 and a Docker restart loop.)

@@ -54,17 +54,28 @@ fn listen_address() -> (IpAddr, u16) {
     (bind, port)
 }
 
-fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
-    let runtime = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
-        Ok(runtime) => runtime,
-        Err(why) => {
-            eprintln!("🛑 [OSC] no tokio runtime: {why}");
-            return;
-        }
-    };
-    let (bind, port) = listen_address();
-    println!("🚀 [AGENT] Launching Native OSC Agent on {bind}:{port}...");
+/// How long a bridge that cannot start waits before trying again, and so how
+/// long its unkept `unavailable` statement is good for.
+const RETRY: std::time::Duration = std::time::Duration::from_secs(30);
 
+/// Say the bridge cannot run, in the shared `agent_state` vocabulary. Its
+/// retain flag is not honoured: the statement is unkept and lives one RETRY at
+/// a time, so it leaves the bus once the bridge starts.
+fn say_unavailable(client: &rumqttc::Client, reason: &str) {
+    match apkaudio_contracts::agent_state::AgentReport::unavailable("osc", reason)
+        .and_then(|a| a.publications())
+    {
+        Ok(entries) => {
+            for (topic, payload, _retain) in entries {
+                let _ = client.publish(topic, rumqttc::QoS::AtMostOnce, false, payload);
+            }
+        }
+        // `osc` is a literal this file owns — a failure is a bug here.
+        Err(e) => eprintln!("⚠️  [OSC] agent state not published: {e}"),
+    }
+}
+
+fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
     let (osc_mqtt, mut osc_conn) = publisher("apkaudio-osc-publisher", mqtt_host, mqtt_port);
     std::thread::spawn(move || {
         apkaudio_contracts::broker_backoff::drain(
@@ -74,6 +85,25 @@ fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
             |_| {},
         );
     });
+
+    // No runtime is a standing condition, not a crash: returning hands the
+    // runner a finished pump, which it exits 70 on, and Docker restarts the
+    // container into the same refusal forever. So the bridge stays up, SAYS it
+    // is unavailable (unkept, restated each retry) and tries again — the same
+    // shape as AVB-Milan's capture loop and NMOS's mDNS daemon loop.
+    let runtime = loop {
+        match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+            Ok(runtime) => break runtime,
+            Err(why) => {
+                let reason = format!("no tokio runtime: {why}");
+                eprintln!("🛑 [OSC] {reason} — saying so, retrying in {}s", RETRY.as_secs());
+                say_unavailable(&osc_mqtt, &reason);
+                std::thread::sleep(RETRY);
+            }
+        }
+    };
+    let (bind, port) = listen_address();
+    println!("🚀 [AGENT] Launching Native OSC Agent on {bind}:{port}...");
 
     runtime.block_on(async move {
         let osc_agent = apkaudio_osc::OscAgent::new(bind.to_string(), port);
