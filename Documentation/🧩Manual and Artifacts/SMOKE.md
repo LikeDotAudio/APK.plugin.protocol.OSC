@@ -4,13 +4,13 @@ Is `PLUGIN.OSC` deployed? Written by `.apk.scripts/smoke.py` from the module's o
 
 ← [Wiki home](../README.md)
 
-**❌ FAIL** — 1/2 checks, since 2026-10-30 12:51 EDT
+**✅ PASS** — 2/2 checks, since 2026-10-30 14:35 EDT
 
 | Check | Target | Result | Detail |
 |---|---|---|---|
 | pushed | [APK.plugin.protocol.OSC](https://github.com/LikeDotAudio/APK.plugin.protocol.OSC.git) | ✅ | HEAD is on origin |
-| container | `Plugin-OSC` | ❌ | exited, unhealthy |
+| container | `Plugin-OSC` | ✅ | running, healthy |
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THICK/PLUGINS/PLUGIN.OSC`
 
-<!-- smoke:sig f91d234cfe79 since 2026-10-30 12:51 EDT -->
+<!-- smoke:sig 1baf3e60528c since 2026-10-30 14:35 EDT -->
