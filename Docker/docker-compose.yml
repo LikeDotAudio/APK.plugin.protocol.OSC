@@ -19,6 +19,13 @@ services:
       file: "../../../DISCOVERY.Engine/Docker/plugin-base.yml"
       service: plugin-bridge
     container_name: Plugin-OSC
+    # WHAT THIS IS, said by the container itself (PLAN-3409.01): DockTor reads
+    # these with docker inspect, so its purpose and endpoint panes keep no list.
+    labels:
+      audio.apk.purpose: "The OSC bridge"
+      audio.apk.purpose.what: "apk-osc on the compose bridge, receiving OSC over UDP on a loopback-published port (APK_OSC_PUBLISH / APK_OSC_PORT, default 9000) and republishing it to APK.audio/Protocol/GuiOsc/...."
+      audio.apk.purpose.why: "It is how an OSC controller or app drives the bench. It used to sit on the web portal's UDP 8000 inside the orchestrator."
+      audio.apk.endpoint.1: "copy udp://127.0.0.1:8000 OSC receive socket"
     command: ["apk-osc"]
     profiles: [control]
     environment:
