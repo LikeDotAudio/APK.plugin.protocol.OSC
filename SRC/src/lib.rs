@@ -12,9 +12,14 @@
 //! on the wire, and a consumer that is not MQTT wants exactly that. The bridge
 //! is what turns it into a topic, so the bridge is what owes MQTT its spelling:
 //! it strips the one leading slash and publishes
-//! `APK.audio/Protocol/GuiOsc/mixer/1/fader`. Until 2026-09-10 it did not, and
-//! every OSC message on this bench reached the bus under a topic carrying an
-//! empty level -- PLAN-232.01 found it, PLAN-1119.01 fixed it.
+//! `APK.audio/System/Protocols/osc/Message/mixer/1/fader`, built by
+//! [`message_topic`] through `apkaudio_contracts::topics::protocols` rather than
+//! typed. Until 2026-09-10 the topic carried an empty level (PLAN-232.01 found
+//! it, PLAN-1119.01 fixed it); until LOOSE-osc-bin-osc it was the literal
+//! `APK.audio/Protocol/GuiOsc/…` — singular `Protocol`, outside this module's
+//! own `System/Protocols/osc/` tree, and sharing a branch with the old GUI
+//! frame's `Host`/`Port`/`Enable`/`Log` settings, so an OSC address `/Enable`
+//! landed on a setting.
 //!
 //! ONE lint is allowed crate-wide and it is not this crate's code:
 //! `unsafe_op_in_unsafe_fn` fires inside pyo3's `#[pymethods]` expansion in
@@ -29,6 +34,30 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
+
+/// The leaf under `System/Protocols/osc/` that inbound messages hang from.
+pub const MESSAGE_LEAF: &str = "Message";
+
+/// The bus topic one OSC message is republished under:
+/// `APK.audio/System/Protocols/osc/Message/{level}/…`.
+///
+/// Built by the contract (`topics::protocols`), not by `format!`. The one
+/// leading slash OSC puts on the wire is stripped; every address level goes
+/// through `sanitize_segment`, so a level the topic charset cannot carry (`.`,
+/// a space, an empty level from `//`) is coerced rather than refused — an OSC
+/// sender is not ours to reject. `Err` only if the contract itself refuses.
+pub fn message_topic(address: &str) -> Result<String, apkaudio_contracts::topics::TopicError> {
+    use apkaudio_contracts::topics::{protocols, sanitize_segment};
+    let levels: Vec<String> = address
+        .strip_prefix('/')
+        .unwrap_or(address)
+        .split('/')
+        .map(sanitize_segment)
+        .collect();
+    let mut path = vec![MESSAGE_LEAF];
+    path.extend(levels.iter().map(String::as_str));
+    protocols("osc", &path)
+}
 
 /// A simple structure to represent our unified internal state format
 #[derive(Debug, Clone)]
@@ -456,9 +485,22 @@ mod tests {
         // fix would arrive RED rather than silently. PLAN-1119.01 is that fix:
         // the bridge strips the one leading slash, and this is now the topic
         // every OSC message on the bench is published under.
-        let address = events[0].address.strip_prefix('/').unwrap_or(&events[0].address);
-        let topic = format!("APK.audio/Protocol/GuiOsc/{}", address);
-        assert_eq!(topic, "APK.audio/Protocol/GuiOsc/mixer/1/fader");
+        // LOOSE-osc-bin-osc: built by the contract, under this module's tree.
+        let topic = message_topic(&events[0].address).unwrap();
+        assert_eq!(topic, "APK.audio/System/Protocols/osc/Message/mixer/1/fader");
+        assert!(matches!(
+            apkaudio_contracts::topics::parse(&topic),
+            apkaudio_contracts::topics::ParsedTopic::Protocols { .. }
+        ));
+    }
+
+    #[test]
+    fn an_address_level_the_topic_charset_cannot_carry_is_coerced_not_refused() {
+        assert_eq!(
+            message_topic("/ch.1//gain db").unwrap(),
+            "APK.audio/System/Protocols/osc/Message/ch_1/_/gain_db"
+        );
+        assert_eq!(message_topic("play").unwrap(), "APK.audio/System/Protocols/osc/Message/play");
     }
 
     #[tokio::test]

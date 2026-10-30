@@ -88,11 +88,17 @@ fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
         let mut osc_failures = PublishTally::new("OSC");
         while let Some(osc_event) = osc_rx.recv().await {
             // THE BRIDGE TRIMS, NOT THE CRATE'S AGENT: `OscEvent::address` is the
-            // wire contract and keeps OSC's leading slash; this line turns it
-            // into a topic, so it owes MQTT its spelling. `strip_prefix`, exactly
-            // one slash. PLAN-1119.01 — see the crate's lib.rs.
-            let address = osc_event.address.strip_prefix('/').unwrap_or(&osc_event.address);
-            let topic = format!("APK.audio/Protocol/GuiOsc/{}", address);
+            // wire contract and keeps OSC's leading slash; `message_topic` turns
+            // it into `System/Protocols/osc/Message/…` through the contract, so
+            // MQTT gets its spelling from one place. PLAN-1119.01,
+            // LOOSE-osc-bin-osc — see the crate's lib.rs.
+            let topic = match apkaudio_osc::message_topic(&osc_event.address) {
+                Ok(topic) => topic,
+                Err(why) => {
+                    eprintln!("   ⚠️  [OSC] {} has no topic: {why}", osc_event.address);
+                    continue;
+                }
+            };
             let payload = osc_event.value.to_string();
             // THE LINE FOLLOWS THE PUBLISH. PLAN-1120.01.
             if republish(&osc_mqtt, &mut osc_failures, &topic, &payload) {
