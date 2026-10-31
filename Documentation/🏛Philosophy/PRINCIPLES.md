@@ -25,7 +25,7 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 ## Kept by design (audit 2026-10-30)
 
 * **Compose `extends` DISCOVERY.Engine's `plugin-base.yml`; the image builds the engine `[patch]`,
-  not the `sdk-v0.5` tag.** One plugin image and one base service per node; the tag governs this
+  not the `sdk-v0.7` tag.** One plugin image and one base service per node; the tag governs this
   repository's own build (`.apk.scripts/plugin_standalone.py` docstring). The house pattern.
 * **One receive loop.** The pyo3 door is retired rather than kept beside the agent: a second loop
   with its own decode is a second definition of what an OSC packet becomes.
