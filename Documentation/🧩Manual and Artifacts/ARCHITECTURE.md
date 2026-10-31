@@ -30,7 +30,10 @@ mosquitto_sub -t 'APK.audio/System/Protocols/osc/Message/#' -v
    `APK_OSC_PORT` (default `[osc] port = 9000` from the compiled-in `config.ini`).
 2. `OscAgent::start` → `supervise` binds the UDP socket, retrying on two curves and reporting each
    failure; `pump` decodes each datagram with `rosc`, flattens bundles in order, and sends one
-   `OscEvent { address, value }` per message down a channel.
+   `OscEvent { address, value }` per message down a channel. Both loops call
+   `apk_plugin_runner::tick()` every turn, and `pump` bounds each receive at `IDLE_TURN` (10 s), so a
+   silent socket still ticks (arming the runner's stall watchdog) and a receiver gone mid-silence is
+   noticed.
 3. The bridge loop takes each event, builds `message_topic(address)` →
    `APK.audio/System/Protocols/osc/Message/{level}/…`, and `republish`es the JSON value (retain clear),
    logging only after a successful publish.

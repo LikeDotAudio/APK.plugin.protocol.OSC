@@ -35,6 +35,16 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+/// The longest a receive waits before the pump takes a turn anyway (RP-09).
+///
+/// A UDP listener on a quiet network may hear nothing for hours, and a pump
+/// parked inside `recv_from` for that long can neither `tick()` nor notice its
+/// receiver is gone. Bounded at a fraction of the runner's stall window
+/// (`APK_PLUGIN_STALL_SECS`, default 120 s), so a silent socket is never read
+/// as a stalled agent while a wedged one still is. Not a discovery interval:
+/// it is the agent's own liveness cadence, so it is not a config.ini key.
+pub const IDLE_TURN: Duration = Duration::from_secs(10);
+
 /// The leaf under `System/Protocols/osc/` that inbound messages hang from.
 pub const MESSAGE_LEAF: &str = "Message";
 
@@ -208,6 +218,9 @@ impl OscAgent {
         let mut last_reason: Option<String> = None;
 
         loop {
+            // RP-09: one tick per supervise turn; the longest wait below is the
+            // backoff's 60 s ceiling, inside the runner's stall window.
+            apk_plugin_runner::tick();
             if tx.is_closed() {
                 report(Report::ReceiverGone);
                 return;
@@ -286,10 +299,11 @@ impl OscAgent {
     /// neither, so a persistent error printed one line per turn at whatever
     /// rate the kernel returned it.
     ///
-    /// The one silence it cannot see: a receiver that goes away while nothing is
-    /// arriving parks this inside `receive` until the next datagram. Same
-    /// property as `Aes70Agent::session`, and the same reason — there is nothing
-    /// to wake on.
+    /// EVERY TURN TICKS (RP-09), and a turn comes at least every [`IDLE_TURN`]:
+    /// a receive that has heard nothing by then is dropped (`recv_from` is
+    /// cancel-safe) and the loop goes round, so a silent socket still says it is
+    /// alive and a receiver that went away while nothing was arriving is noticed
+    /// within one `IDLE_TURN` rather than at the next datagram.
     pub async fn pump<F, R>(&self, tx: &mpsc::Sender<OscEvent>, mut receive: F, report: &mut R)
     where
         F: for<'b> FnMut(
@@ -304,12 +318,17 @@ impl OscAgent {
         let mut last_reason: Option<String> = None;
 
         loop {
+            apk_plugin_runner::tick();
             if tx.is_closed() {
                 report(Report::ReceiverGone);
                 return;
             }
 
-            match receive(&mut buffer).await {
+            let Ok(received) = tokio::time::timeout(IDLE_TURN, receive(&mut buffer)).await else {
+                // Nothing arrived this turn: not a failure, just a quiet network.
+                continue;
+            };
+            match received {
                 Ok(size) => {
                     if failures > 0 {
                         report(Report::ReceiveRecovered { after_failures: failures });
@@ -636,6 +655,39 @@ mod tests {
             }
             other => panic!("binding a free port was not reported: {other:?}"),
         }
+    }
+
+    /// RP-09: a socket that never hears anything still takes turns, so the
+    /// pump ticks and notices a receiver that went away during the silence.
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_socket_still_turns_and_notices_the_receiver_is_gone() {
+        let agent = OscAgent::new("127.0.0.1".to_string(), 0);
+        let (listener, sender) = Listener::new();
+        let mut reporter = listener.reporter(usize::MAX);
+        let receiver = listener.receiver.clone();
+        let started = tokio::time::Instant::now();
+        tokio::task::LocalSet::new()
+            .run_until(async {
+                tokio::task::spawn_local(async move {
+                    tokio::time::sleep(IDLE_TURN * 3).await;
+                    receiver.borrow_mut().take();
+                });
+                agent
+                    .pump(
+                        &sender,
+                        |buffer| {
+                            Box::pin(async move {
+                                let _ = &*buffer;
+                                std::future::pending::<std::io::Result<usize>>().await
+                            })
+                        },
+                        &mut reporter,
+                    )
+                    .await;
+            })
+            .await;
+        assert_eq!(listener.reports(), vec![Report::ReceiverGone]);
+        assert!(started.elapsed() <= IDLE_TURN * 4, "the pump waited past one idle turn: {:?}", started.elapsed());
     }
 
     /// Always fail, with the same error, `turns` times; hang up on the last.
