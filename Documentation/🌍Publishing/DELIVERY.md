@@ -27,7 +27,7 @@ no live URL of its own.
 
 ## Not automated
 
-* This repository's CI runs the SDK's `plugin-ci.yml@sdk-v0.5`; the monorepo CI builds nothing here.
+* This repository's CI runs the SDK's `plugin-ci.yml@sdk-v0.7`; the monorepo CI builds nothing here.
 * A code change reaches the running container only after the plugin image is rebuilt and the stack
   brought up again.
 
@@ -43,3 +43,4 @@ Part of the plugin image (`apk-plugins:local`) as `Plugin-OSC`; reaches the runn
 - **Compose `extends` plugin-base.yml / engine `[patch]` in the image** — Kept by design (PRINCIPLES.md).
 
 Tested: `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-osc` — 18 + 1 passed, no warnings.
+- **SDK tag `sdk-v0.7`** (fb0d8ca → 0f8527e) — `SRC/Cargo.toml` (runner and contracts) and `.github/workflows/ci.yml` (`plugin-ci.yml@sdk-v0.7`). v0.7 carries the runner's `session`, `unkept` and `docker/plugin-volumes.yml`, so the standalone build the items above waited on now works. Verified 2026-10-31: `git archive HEAD`, extracted alone, `cd SRC && cargo test` 18 + 1 passed.
