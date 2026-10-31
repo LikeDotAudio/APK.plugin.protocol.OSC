@@ -29,7 +29,8 @@ address keeps its leading slash in `OscEvent::address` (`src/lib.rs`, the wire
 contract a test pins); `message_topic` strips exactly one slash, passes each
 level through `sanitize_segment`, and builds the topic with
 `apkaudio_contracts::topics::protocols`. (Until LOOSE-osc-bin-osc it was the
-literal `APK.audio/Protocol/GuiOsc/…`.)
+literal `APK.audio/Protocol/GuiOsc/…` — that tree is **deprecated**, nothing
+publishes it; see ARCHITECTURE.md, *Deprecated topics*.)
 The value is the argument as JSON. It subscribes to nothing.
 
 A bind that fails is **reported and retried**, never swallowed
@@ -52,15 +53,15 @@ The runner adds the retained config at `APK.audio/System/Protocols/osc/config`,
 
 `[osc] host = 0.0.0.0` in `config.ini` is **not read** (the file says so).
 
-The optional `python` feature builds `src/socket.rs`, a pyo3 module with a
-blocking `OscServer` for a Python caller; nothing in the container uses it.
+There is one receive loop, `OscAgent::pump`. The pyo3 `OscServer`
+(`src/socket.rs`, feature `python`) is retired (audit 2026-10-30): the node
+links no plugin in-process any more.
 
 ## Build, run, test
 
 ```sh
 # from PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test -p apkaudio-osc                     # 17 tests (2026-10-30)
-cargo check -p apkaudio-osc --features python  # compiles (2026-10-30)
+cargo test -p apkaudio-osc                     # 18 + 1 tests (2026-10-30; tests/bridge.rs binds and receives one packet)
 
 COMPOSE_PROFILES=control docker compose -f PODS/POD.THICK/PLUGINS/PLUGIN.OSC/Docker/docker-compose.yml up -d --build
 ```

@@ -11,11 +11,10 @@ No Dockerfile here. `apk-osc` is compiled into the shared plugin image `apk-plug
 docker build -f PODS/POD.THICK/DISCOVERY.Engine/Docker/Dockerfile --target plugins -t apk-plugins:local .
 ```
 
-The `python` feature (`cargo check -p apkaudio-osc --features python`) is built by nothing.
 
 ## Tested
 
-By hand: `cargo test -p apkaudio-osc` (17 tests; the supervisor's backoff runs on tokio's paused
+By hand: `cargo test -p apkaudio-osc` (18 unit + 1 bridge test; the supervisor's backoff runs on tokio's paused
 clock). The runner answers `outgoing/selftest_run` for module `osc`.
 
 ## Shipped
@@ -28,6 +27,19 @@ no live URL of its own.
 
 ## Not automated
 
-* No CI builds or tests it.
+* This repository's CI runs the SDK's `plugin-ci.yml@sdk-v0.5`; the monorepo CI builds nothing here.
 * A code change reaches the running container only after the plugin image is rebuilt and the stack
   brought up again.
+
+## Delivered from the 2026-10-30 audit
+
+Part of the plugin image (`apk-plugins:local`) as `Plugin-OSC`; reaches the running container on the next `up-stack.sh` of the plugins (needs owner).
+
+- **One receive loop** — `src/socket.rs` (pyo3 `OscServer`) and the `python` feature / `pyo3` dependency deleted; `OscAgent::pump` is the only loop. NODE.BareMetal links no plugin in-process (its Core/Cargo.toml), so nothing consumed it.
+- **rumqttc behind the runner** — no direct `rumqttc` dependency: the bin drains the runner's `publisher` through `session::paced` and says `unavailable` with `unkept::report`; `publication()` in the lib is what it republishes. Standalone needs the next SDK tag (needs owner).
+- **Bin-level test + deprecation note** — `SRC/tests/bridge.rs` binds the real agent, sends one OSC packet over loopback UDP and asserts the publication (`…/osc/Message/mixer/1/fader` = `0.5`, never `GuiOsc`); ARCHITECTURE.md *Deprecated topics* records the old `APK.audio/Protocol/GuiOsc/…` tree.
+- **CI pinned** — `plugin-ci.yml@sdk-v0.5`.
+- **Shared volumes included** — compose includes `plugin-volumes.yml`; `docker compose config` byte-identical.
+- **Compose `extends` plugin-base.yml / engine `[patch]` in the image** — Kept by design (PRINCIPLES.md).
+
+Tested: `cd PODS/POD.THICK/DISCOVERY.Engine/SRC && cargo test -p apkaudio-osc` — 18 + 1 passed, no warnings.

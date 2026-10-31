@@ -21,11 +21,14 @@
 //! frame's `Host`/`Port`/`Enable`/`Log` settings, so an OSC address `/Enable`
 //! landed on a setting.
 //!
-//! ONE lint is allowed crate-wide and it is not this crate's code:
-//! `unsafe_op_in_unsafe_fn` fires inside pyo3's `#[pymethods]` expansion in
-//! `socket`, which is why it is named here rather than blanketed -- the same
-//! one line `Protocol-aes70` and `Protocol-mqtt` carry, for the same reason.
-#![allow(unsafe_op_in_unsafe_fn)]
+//! ONE RECEIVE LOOP. `OscAgent::pump` is it. The pyo3 `OscServer` (`socket.rs`,
+//! feature `python`, a second UDP thread with its own decode) existed only
+//! because NODE.BareMetal linked this crate in-process; the node links no
+//! plugin since the 2026-10-30 audit, so it and the feature are retired.
+//!
+//! THE OLD TREE `APK.audio/Protocol/GuiOsc/…` IS DEPRECATED and nothing
+//! publishes it: messages are `APK.audio/System/Protocols/osc/Message/…` only
+//! (see ARCHITECTURE.md, "Deprecated topics").
 use rosc::{OscPacket, OscType};
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
@@ -433,8 +436,12 @@ fn osc_type_to_json(arg: &OscType) -> Value {
     }
 }
 
-#[cfg(feature = "python")]
-pub mod socket;
+/// The one publication an event becomes on the bus: its topic
+/// ([`message_topic`]) and its value as JSON text. What `apk-osc` republishes,
+/// unretained — tested end to end in `tests/bridge.rs`.
+pub fn publication(event: &OscEvent) -> Result<(String, String), apkaudio_contracts::topics::TopicError> {
+    Ok((message_topic(&event.address)?, event.value.to_string()))
+}
 
 #[cfg(test)]
 mod tests {

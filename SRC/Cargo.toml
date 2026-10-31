@@ -6,17 +6,16 @@ edition = "2024"
 # The container entry point in src/bin/apk-osc.rs (PLAN-3316.01): the bridge
 # that was orchestrator/src/services/bridges.rs, republishing onto MQTT.
 apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.5" }
-rumqttc = "0.24"
+# NO DIRECT rumqttc (audit 2026-10-30): the bin's client is the runner's
+# `republish::publisher`, drained by `session::paced`, and its unavailable
+# notice is `unkept::report` — the broker library stays behind the runner.
 apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.5" }
 tokio = { version = "1.36", features = ["full"] }
 rosc = "0.10.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-
-pyo3 = { version = "0.21.2", optional = true }
-
-[features]
-python = ["dep:pyo3"]
+# NO `python` FEATURE (audit 2026-10-30): the pyo3 `OscServer` door is retired
+# with the node's in-process plugin links; one receive loop, `OscAgent::pump`.
 
 [dev-dependencies]
 # `test-util` and nothing else. The bind supervisor and the receive pump sleep

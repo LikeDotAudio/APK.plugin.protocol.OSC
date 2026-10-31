@@ -22,6 +22,8 @@
 use std::net::IpAddr;
 
 use apk_plugin_runner::republish::{publisher, republish, PublishTally};
+use apk_plugin_runner::unkept;
+use apkaudio_contracts::agent_state::AgentReport;
 
 const CONFIG_INI: &str = include_str!("../../config.ini");
 
@@ -60,33 +62,15 @@ fn listen_address() -> (IpAddr, u16) {
 /// long its unkept `unavailable` statement is good for.
 const RETRY: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// Say the bridge cannot run, in the shared `agent_state` vocabulary. Its
-/// retain flag is not honoured: the statement is unkept and lives one RETRY at
-/// a time, so it leaves the bus once the bridge starts.
-fn say_unavailable(client: &rumqttc::Client, reason: &str) {
-    match apkaudio_contracts::agent_state::AgentReport::unavailable("osc", reason)
-        .and_then(|a| a.publications())
-    {
-        Ok(entries) => {
-            for (topic, payload, _retain) in entries {
-                let _ = client.publish(topic, rumqttc::QoS::AtMostOnce, false, payload);
-            }
-        }
-        // `osc` is a literal this file owns — a failure is a bug here.
-        Err(e) => eprintln!("⚠️  [OSC] agent state not published: {e}"),
-    }
-}
+// SAYING THE BRIDGE CANNOT RUN is `unkept::report` (the runner's: QoS 0, not
+// retained, a refused account logged there), in the shared `agent_state`
+// vocabulary. The statement lives one RETRY at a time, so it leaves the bus
+// once the bridge starts.
 
 fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
-    let (osc_mqtt, mut osc_conn) = publisher("apkaudio-osc-publisher", mqtt_host, mqtt_port);
-    std::thread::spawn(move || {
-        apkaudio_contracts::broker_backoff::drain(
-            "osc-publisher",
-            osc_conn.iter(),
-            |e| matches!(e, rumqttc::ConnectionError::ConnectionRefused(_)),
-            |_| {},
-        );
-    });
+    let (osc_mqtt, mut osc_conn) = publisher("osc", mqtt_host, mqtt_port);
+    // Drained and paced by the runner (`broker_backoff` through `session::paced`).
+    std::thread::spawn(move || for _ in apk_plugin_runner::session::paced("osc:publisher", &mut osc_conn) {});
 
     // No runtime is a standing condition, not a crash: returning hands the
     // runner a finished pump, which it exits 70 on, and Docker restarts the
@@ -99,7 +83,7 @@ fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
             Err(why) => {
                 let reason = format!("no tokio runtime: {why}");
                 eprintln!("🛑 [OSC] {reason} — saying so, retrying in {}s", RETRY.as_secs());
-                say_unavailable(&osc_mqtt, &reason);
+                unkept::report(&osc_mqtt, "OSC", AgentReport::unavailable("osc", &reason));
                 std::thread::sleep(RETRY);
             }
         }
@@ -124,14 +108,13 @@ fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
             // it into `System/Protocols/osc/Message/…` through the contract, so
             // MQTT gets its spelling from one place. PLAN-1119.01,
             // LOOSE-osc-bin-osc — see the crate's lib.rs.
-            let topic = match apkaudio_osc::message_topic(&osc_event.address) {
-                Ok(topic) => topic,
+            let (topic, payload) = match apkaudio_osc::publication(&osc_event) {
+                Ok(publication) => publication,
                 Err(why) => {
                     eprintln!("   ⚠️  [OSC] {} has no topic: {why}", osc_event.address);
                     continue;
                 }
             };
-            let payload = osc_event.value.to_string();
             // THE LINE FOLLOWS THE PUBLISH. PLAN-1120.01.
             if republish(&osc_mqtt, &mut osc_failures, &topic, &payload) {
                 println!("   📡 [OSC MQTT] ⮜ {} = {}", topic, payload);
