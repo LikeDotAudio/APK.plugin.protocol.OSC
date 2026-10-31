@@ -29,6 +29,10 @@ services:
     # WHAT THIS IS, said by the container itself (PLAN-3409.01): DockTor reads
     # these with docker inspect, so its purpose and endpoint panes keep no list.
     labels:
+      # HOW THE DISCOVERY ENGINE RAISES IT (ROAD-3437 step 3A): its launch table
+      # is these two labels, equal to config.ini [osc] raise/serves (check.sh raise-labels).
+      audio.apk.raise: "always-on"
+      audio.apk.serves: "osc"
       audio.apk.purpose: "The OSC bridge"
       audio.apk.purpose.what: "apk-osc on the compose bridge, receiving OSC over UDP on a loopback-published port (APK_OSC_PUBLISH / APK_OSC_PORT, default 9000) and republishing it to APK.audio/System/Protocols/osc/Message/...."
       audio.apk.purpose.why: "It is how an OSC controller or app drives the bench. It used to sit on the web portal's UDP 8000 inside the orchestrator."
