@@ -30,6 +30,11 @@ const CONFIG_INI: &str = include_str!("../../config.ini");
 fn main() {
     // This crate's own name and version into `incoming/api` (PLAN-3407.01).
     apk_plugin_runner::stamp!();
+    // The compiled-in manifest (ROAD-3478): the runner serves `GET /status` /
+    // `GET /telemetry` on 127.0.0.1:8208 — `running` until the first OSC
+    // datagram, `serving` after. On plugin-bridge networking that loopback is
+    // the container's own; see agent.toml.
+    apk_plugin_runner::__declare_manifest!("agent.toml");
     apk_plugin_runner::serve(
         apk_plugin_runner::Plugin {
             token: "osc",

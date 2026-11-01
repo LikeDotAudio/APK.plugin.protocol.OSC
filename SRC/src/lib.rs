@@ -200,7 +200,10 @@ impl OscAgent {
     /// had launched. There is nothing to discard now: a bind that fails is
     /// reported and retried on the curve its `ErrorKind` earns.
     pub async fn start(&self, tx: mpsc::Sender<OscEvent>) {
-        self.supervise(tx, say).await
+        self.supervise(tx, say).await;
+        // `supervise` returns for one reason only — nobody is left to publish
+        // for — and this agent cannot serve past that (ROAD-3478).
+        apk_plugin_runner::loopback::fatal("the event channel has no receiver left");
     }
 
     /// `start`, with the reporting at arm's length so a test can read it.
@@ -333,6 +336,10 @@ impl OscAgent {
             };
             match received {
                 Ok(size) => {
+                    // TRAFFIC, counted for the loopback telemetry (ROAD-3478):
+                    // every datagram on the OSC port is one packet, decodable
+                    // or not — the fact that moves `running` to `serving`.
+                    apk_plugin_runner::loopback::packet_received();
                     if failures > 0 {
                         report(Report::ReceiveRecovered { after_failures: failures });
                         failures = 0;
@@ -454,6 +461,20 @@ mod tests {
 
     use super::*;
     use rosc::{OscArray, OscBundle, OscColor, OscMessage, OscMidiMessage, OscTime};
+
+    /// The manifest the binary compiles in parses, declares the loopback port
+    /// and lists the keys of config.ini's [osc] it reads (ROAD-3478).
+    /// ONE KEY IS UNREAD, honestly: `enabled` — neither this crate nor the
+    /// runner reads it; the bridge runs regardless.
+    #[test]
+    fn the_compiled_in_manifest_parses_and_reads_every_config_key() {
+        let manifest = apkaudio_contracts::embedded_manifest!().expect("agent.toml parses");
+        assert_eq!(manifest.name, "osc");
+        assert_eq!(manifest.telemetry_port, 8208);
+        let config = apk_plugin_runner::ini_to_json(include_str!("../config.ini"));
+        let keys: Vec<&str> = config["osc"].as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(manifest.unread_config_keys(keys), Some(1), "[osc] keys nothing reads: only `enabled`");
+    }
 
     fn message(addr: &str, args: Vec<OscType>) -> OscPacket {
         OscPacket::Message(OscMessage { addr: addr.to_string(), args })
