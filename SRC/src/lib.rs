@@ -464,8 +464,7 @@ mod tests {
 
     /// The manifest the binary compiles in parses, declares the loopback port
     /// and lists the keys of config.ini's [osc] it reads (ROAD-3478).
-    /// ONE KEY IS UNREAD, honestly: `enabled` — neither this crate nor the
-    /// runner reads it; the bridge runs regardless.
+    /// None is unread: `enabled` is read by apk-plugin-runner (module_enabled).
     #[test]
     fn the_compiled_in_manifest_parses_and_reads_every_config_key() {
         let manifest = apkaudio_contracts::embedded_manifest!().expect("agent.toml parses");
@@ -473,7 +472,7 @@ mod tests {
         assert_eq!(manifest.telemetry_port, 8208);
         let config = apk_plugin_runner::ini_to_json(include_str!("../config.ini"));
         let keys: Vec<&str> = config["osc"].as_object().unwrap().keys().map(String::as_str).collect();
-        assert_eq!(manifest.unread_config_keys(keys), Some(1), "[osc] keys nothing reads: only `enabled`");
+        assert_eq!(manifest.unread_config_keys(keys), Some(0), "every [osc] key is read — `enabled` by the runner (module_enabled)");
     }
 
     fn message(addr: &str, args: Vec<OscType>) -> OscPacket {

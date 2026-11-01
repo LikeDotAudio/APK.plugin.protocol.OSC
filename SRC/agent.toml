@@ -20,13 +20,14 @@ summary = "Listens for Open Sound Control over UDP (port 9000 by default) and re
 # NOT HOST-NETWORKED: Plugin-OSC runs on `plugin-bridge` (Docker bridge
 # networking, its UDP port published on the host's loopback), so this listener
 # is the CONTAINER's loopback and NODE.BareMetal's supervisor on the host
-# cannot reach it — it reads `unknown` until the networking changes or the
-# port is published.
+# cannot reach it — it reads the counters in this plugin's own
+# incoming/telemetry tick instead (agent_supervision.serving_from_tick).
 port = 8208
 
 [config]
 # The keys of config.ini's [osc] that code reads: port by
 # src/bin/apk-osc.rs::listen_address; raise by apk-plugin-runner
-# (module_raise). `enabled` is read by nothing and is left out on purpose, so
-# `unread_config_keys` says 1 — the truth, not a green 0.
-reads = ["raise", "port"]
+# (module_raise).
+# `enabled` by apk-plugin-runner (module_enabled, ROAD-3478): `false` idles the
+# process — no agent starts — and it reads stub / "disabled in config".
+reads = ["raise", "enabled", "port"]
