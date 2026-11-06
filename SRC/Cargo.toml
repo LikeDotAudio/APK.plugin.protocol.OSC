@@ -5,11 +5,11 @@ edition = "2024"
 [dependencies]
 # The container entry point in src/bin/apk-osc.rs (PLAN-3316.01): the bridge
 # that was orchestrator/src/services/bridges.rs, republishing onto MQTT.
-apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.0" }
+apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.1" }
 # NO DIRECT rumqttc (audit 2026-10-30): the bin's client is the runner's
 # `republish::publisher`, drained by `session::paced`, and its unavailable
 # notice is `unkept::report` — the broker library stays behind the runner.
-apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.0" }
+apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v2.1" }
 tokio = { version = "1.36", features = ["full"] }
 rosc = "0.10.1"
 serde = { version = "1.0", features = ["derive"] }
