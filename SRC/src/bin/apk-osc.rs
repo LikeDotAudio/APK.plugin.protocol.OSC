@@ -87,7 +87,7 @@ fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
             Ok(runtime) => break runtime,
             Err(why) => {
                 let reason = format!("no tokio runtime: {why}");
-                eprintln!("🛑 [OSC] {reason} — saying so, retrying in {}s", RETRY.as_secs());
+                apk_plugin_runner::elog!(error, "🛑 [OSC] {reason} — saying so, retrying in {}s", RETRY.as_secs());
                 unkept::report(&osc_mqtt, "OSC", AgentReport::unavailable("osc", &reason));
                 std::thread::sleep(RETRY);
             }
@@ -116,7 +116,7 @@ fn run_osc_bridge(mqtt_host: &str, mqtt_port: u16) {
             let (topic, payload) = match apkaudio_osc::publication(&osc_event) {
                 Ok(publication) => publication,
                 Err(why) => {
-                    eprintln!("   ⚠️  [OSC] {} has no topic: {why}", osc_event.address);
+                    apk_plugin_runner::elog!(warn, "   ⚠️  [OSC] {} has no topic: {why}", osc_event.address);
                     continue;
                 }
             };

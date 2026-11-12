@@ -156,19 +156,21 @@ pub fn say(report: Report) {
             println!("📡✅ [OSC AGENT] Listening on {address} — bound after {after_failures} failed attempt(s)");
         }
         Report::BindFailed { address, axis: Axis::Configuration, reason, wait } => {
-            eprintln!(
+            apk_plugin_runner::elog!(
+                error,
                 "📡❌ [OSC AGENT] NOT LISTENING — could not bind {address}: {reason}. \
                  Something else on this host holds that port; retrying in {wait:?}"
             );
         }
         Report::BindFailed { address, axis: Axis::Transient, reason, wait } => {
-            eprintln!("📡⚙️ [OSC AGENT] could not bind {address}: {reason} — retrying in {wait:?}");
+            apk_plugin_runner::elog!(warn, "📡⚙️ [OSC AGENT] could not bind {address}: {reason} — retrying in {wait:?}");
         }
         Report::ReceiveFailed { reason, suppressed: 0, wait } => {
-            eprintln!("📡⚙️❌ [OSC AGENT] Socket receive error: {reason} — next attempt in {wait:?}");
+            apk_plugin_runner::elog!(error, "📡⚙️❌ [OSC AGENT] Socket receive error: {reason} — next attempt in {wait:?}");
         }
         Report::ReceiveFailed { reason, suppressed, wait } => {
-            eprintln!(
+            apk_plugin_runner::elog!(
+                error,
                 "📡⚙️❌ [OSC AGENT] Socket receive error: {reason} — next attempt in {wait:?} \
                  ({suppressed} identical failure(s) since the last line)"
             );
