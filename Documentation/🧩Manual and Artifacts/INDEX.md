@@ -8,5 +8,6 @@ How to use it and how it is built.
 | Page | What |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | PLUGIN.OSC architecture |
+| [INTERFACES.md](INTERFACES.md) | APK.plugin.protocol.OSC — interfaces and deployment |
 | [SMOKE.md](SMOKE.md) | Smoke test — PLUGIN.OSC |
 <!-- /wiki:index -->
