@@ -76,4 +76,25 @@ The source holds these names. Each one is not a contract, for the reason given.
 | `APK.audio/System/Protocols/osc/Message/ch_1/_/gain_db` | `SRC/src/lib.rs:549` | test value in unit test code: instance of pattern `APK.audio/System/Protocols/osc/Message/{level}/…` |
 | `APK.audio/System/Protocols/osc/Message/play` | `SRC/src/lib.rs:551` | test value in unit test code: instance of pattern `APK.audio/System/Protocols/osc/Message/{level}/…` |
 
+## Additions from the line-by-line audit
+
+Paths follow the convention at the top of this page.
+
+### Payload, socket and container
+
+| Contract | Detail | Kept at |
+|---|---|---|
+| Arguments | one argument gives a value, more give an array, none is dropped; blob `"[BLOB]"`; time `{seconds, fraction}`; colour `{r, g, b, a}`; MIDI `{port, status, data1, data2}`; infinity `"INFINITY"`; nil `null` | `src/lib.rs:410-444` |
+| Root leaf | `Message` | `src/lib.rs:52` |
+| Receive buffer | 65535 bytes | `src/lib.rs:322` |
+| Compose | `${APK_OSC_PUBLISH:-127.0.0.1}:${APK_OSC_PORT:-9000}` UDP; profile `control`; `Plugin-OSC` | `Docker/docker-compose.yml:50-51` |
+
+## Audit coverage
+
+**Read line by line** (9 files): `.github/workflows/ci.yml`, `.gitignore`, `Docker/docker-compose.yml`, `SRC/Cargo.toml`, `SRC/agent.toml`, `SRC/config.ini`, `SRC/src/bin/apk-osc.rs`, `SRC/src/lib.rs`, `SRC/src/self_test.rs`.
+
+Limit of that reading: blank lines, comment-only `//` lines, lines that hold only a closing bracket, and inline `#[cfg(test)]` modules were left out. A line was cut at 300 characters.
+
+**Not read:** `SRC/tests/bridge.rs`.
+
 *Part of APK.audio. MIT Licence.*
