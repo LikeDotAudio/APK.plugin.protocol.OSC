@@ -60,4 +60,11 @@ The binary is built on `apk-plugin-runner` (the `APK.plugin.SDK` repository). Th
 | Health check | `apk-plugin-health` reads the file the tick writes | `DISCOVERY.Engine/Docker/plugin-base.yml` |
 | Loopback telemetry | `GET /status` and `GET /telemetry` on `127.0.0.1:8208`; `APK_TELEMETRY_PORT` moves it, `0` turns it off | `SRC` `agent.toml` `[telemetry]`, `DISCOVERY.Engine/SRC/RUNNER/src/loopback.rs:53` |
 
+## Addition: agent state when the bridge cannot run
+
+| Contract | Direction | Retained | Detail | Kept at |
+|---|---|---|---|---|
+| `AgentReport::unavailable` (module `osc`) | publish | no (QoS 0) | said when there is no async runtime; tried again each 30 s | `SRC/src/bin/apk-osc.rs:67-93` |
+
+
 *Part of APK.audio. MIT Licence.*
