@@ -62,6 +62,6 @@ The plugin has no screen. The picture shows the rule for a socket that does not 
 
 - The messages are not retained.
 - A client that starts later gets no old values.
-- Bundles are flattened. The time tag is not used.
+- The plugin flattens bundles. It does not use the time tag.
 
 *Part of APK.audio. MIT Licence.*
