@@ -66,5 +66,14 @@ The binary is built on `apk-plugin-runner` (the `APK.plugin.SDK` repository). Th
 |---|---|---|---|---|
 | `AgentReport::unavailable` (module `osc`) | publish | no (QoS 0) | said when there is no async runtime; tried again each 30 s | `SRC/src/bin/apk-osc.rs:67-93` |
 
+## Names in the source that are not contracts
+
+The source holds these names. Each one is not a contract, for the reason given.
+
+| Name | File and line | Why |
+|---|---|---|
+| `APK.audio/System/Protocols/osc/Message/mixer/1/fader` | `SRC/src/lib.rs:538` | test value in unit test code: instance of pattern `APK.audio/System/Protocols/osc/Message/{level}/…` |
+| `APK.audio/System/Protocols/osc/Message/ch_1/_/gain_db` | `SRC/src/lib.rs:549` | test value in unit test code: instance of pattern `APK.audio/System/Protocols/osc/Message/{level}/…` |
+| `APK.audio/System/Protocols/osc/Message/play` | `SRC/src/lib.rs:551` | test value in unit test code: instance of pattern `APK.audio/System/Protocols/osc/Message/{level}/…` |
 
 *Part of APK.audio. MIT Licence.*
