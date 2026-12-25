@@ -1,5 +1,7 @@
 # APK:plugin:OSC
 
+**Documentation:** [Manual](Documentation/%F0%9F%A7%A9Manual%20and%20Artifacts/MANUAL.md) · [Contracts](Documentation/%F0%9F%A4%9DStandards%20and%20Protocols/CONTRACTS.md) · [Character](Documentation/%F0%9F%8F%9BPhilosophy/CHARACTER.md) · [Development ideas](Documentation/%F0%9F%92%A1Notes%20and%20Ideas/DEVELOPMENT-IDEAS.md)
+
 The OSC bridge — OSC over UDP republished to `APK.audio/System/Protocols/osc/Message/…`, one container.
 
 **Wiki:** [Documentation/README.md](Documentation/README.md) — principles, architecture, delivery.
@@ -51,8 +53,6 @@ The runner adds the retained config at `APK.audio/System/Protocols/osc/config`,
 | LAN exposure | `APK_OSC_PUBLISH=0.0.0.0` on compose, deliberately |
 | Broker | `MQTT_HOST` / `MQTT_PORT` from the runner |
 
-`[osc] host = 0.0.0.0` in `config.ini` is **not read** (the file says so).
-
 There is one receive loop, `OscAgent::pump`. The pyo3 `OscServer`
 (`src/socket.rs`, feature `python`) is retired (audit 2026-10-30): the node
 links no plugin in-process any more.
@@ -86,7 +86,7 @@ does not take 60 s.
 - **Least exposure by default.** Loopback bind and loopback publish; the LAN is
   an explicit choice (`Docker/docker-compose.yml`, `listen_address`).
 - **Config declares only what is read** — no topic_listen/publish/ignore keys,
-  and the unread `host` key says it is unread (`SRC/config.ini`).
+  and `[osc]` holds only the keys that code reads (`SRC/config.ini`, `SRC/agent.toml` `reads`).
 
 - **Topics are built, not typed.** Inbound messages land in the module's own
   `System/Protocols/osc/Message/` tree through the contract (`message_topic`).

@@ -15,7 +15,7 @@ rules live in the root: [Doctrine](../../../../../../Documentation/%F0%9F%8F%9BP
 | **The log line follows the publish**, not the intent; failed publishes are tallied, not printed per message. | `republish` / `PublishTally` in [`bin/apk-osc.rs`](../../SRC/src/bin/apk-osc.rs) (PLAN-1120.01). |
 | **Unkept.** Every message is published with the retain flag clear: a fader value is an event, not state. | `apk_plugin_runner::republish::republish`. |
 | **Least exposure by default.** Loopback bind outside a container, loopback publish of the container's port; the LAN is an explicit `APK_OSC_PUBLISH=0.0.0.0`. | `listen_address` in `bin/apk-osc.rs`; `ports:` in [`Docker/docker-compose.yml`](../../Docker/docker-compose.yml). |
-| **Config declares only what is read.** No `topic_listen`/`topic_publish`/`topic_ignore`; the unread `host` key says it is unread. | [`SRC/config.ini`](../../SRC/config.ini). |
+| **Config declares only what is read.** No `topic_listen`/`topic_publish`/`topic_ignore`; `[osc]` holds only `raise`, `enabled` and `port`, and `agent.toml` lists them as `reads`. | [`SRC/config.ini`](../../SRC/config.ini). |
 
 ## Where the code bends a rule
 
